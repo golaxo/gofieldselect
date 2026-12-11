@@ -18,10 +18,13 @@ type Lexer struct {
 
 // New creates a new Lexer.
 func New(input string) *Lexer {
-	l := &Lexer{input: input}
-	// Initialize positions so that getChar works correctly
-	l.position = 0
-	l.readPosition = 0
+	l := &Lexer{
+		input: input,
+		// Initialize positions so that getChar works correctly
+		position:     0,
+		readPosition: 0,
+	}
+
 	l.readChar()
 
 	return l
