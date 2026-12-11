@@ -11,14 +11,6 @@ import (
 	"github.com/golaxo/gofieldselect/internal/lexer"
 )
 
-type user struct {
-	Name     string  `json:"name"`
-	Surname  string  `json:"surname"`
-	Age      int     `json:"age"`
-	Password string  `json:"-"`
-	Address  address `json:"address"`
-}
-
 type address struct {
 	Street string `json:"street"`
 	Number int    `json:"number"`
@@ -26,6 +18,14 @@ type address struct {
 
 func TestApplyFromNode(t *testing.T) {
 	t.Parallel()
+
+	type user struct {
+		Name     string  `json:"name"`
+		Surname  string  `json:"surname"`
+		Age      int     `json:"age"`
+		Password string  `json:"-"`
+		Address  address `json:"address"`
+	}
 
 	tests := map[string]struct {
 		fields string
