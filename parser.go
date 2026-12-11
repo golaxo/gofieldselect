@@ -38,7 +38,20 @@ func (p *parser) parse() Node {
 		return AllIdentifiers{}
 	}
 
-	return p.parseFields()
+	n := p.parseFields()
+	if p.curToken.Type == token.Rparen {
+		p.addError(ErrUnexpectedClosingParenthesis, p.curToken)
+	}
+
+	return n
+}
+
+func (p *parser) addError(cause error, tok token.Token) {
+	p.errors = append(p.errors, ParseError{
+		Cause:    cause,
+		Token:    tok.Literal,
+		Position: tok.Position,
+	})
 }
 
 func (p *parser) nextToken() {
@@ -54,7 +67,7 @@ func (p *parser) parseFields() Node {
 	for p.curToken.Type != token.EOF && p.curToken.Type != token.Rparen {
 		if p.curToken.Type != token.Ident {
 			// unexpected token; attempt to recover by skipping until next separator, rparen, or EOF
-			p.errors = append(p.errors, ErrExpectedIdentifier)
+			p.addError(ErrExpectedIdentifier, p.curToken)
 			p.synchronize()
 
 			if p.curToken.Type == token.Separator {
@@ -76,7 +89,7 @@ func (p *parser) parseFields() Node {
 			// list ends; loop condition will break
 		case token.Ident, token.Illegal, token.Lparen:
 			// missing comma between identifiers; record error but continue without consuming to avoid infinite loop
-			p.errors = append(p.errors, ErrMissingSeparatorBetweenIdentifiers)
+			p.addError(ErrMissingSeparatorBetweenIdentifiers, p.curToken)
 		default:
 			// Any other token, just advance to keep progress
 			p.nextToken()
@@ -105,7 +118,7 @@ func (p *parser) parseField() Identifier {
 			// consume ')'
 			p.nextToken()
 		} else {
-			p.errors = append(p.errors, ErrExpectedClosingParenthesis)
+			p.addError(ErrExpectedClosingParenthesis, p.curToken)
 		}
 	} else {
 		// move past the identifier; caller will handle separators

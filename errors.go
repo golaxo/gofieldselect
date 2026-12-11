@@ -13,11 +13,18 @@ var (
 	ErrExpectedIdentifier                 = errors.New("expected identifier")
 	ErrMissingSeparatorBetweenIdentifiers = errors.New("missing separator between identifiers")
 	ErrExpectedClosingParenthesis         = errors.New("expected closing parenthesis")
+	ErrUnexpectedClosingParenthesis       = errors.New("unexpected closing parenthesis")
 )
 
 type (
 	ParsingError struct {
 		errSlice []error
+	}
+
+	ParseError struct {
+		Cause    error
+		Token    string
+		Position int
 	}
 
 	TypeNotValidError struct {
@@ -36,6 +43,23 @@ func (pe ParsingError) Error() string {
 	}
 
 	return strings.Join(ss, ",")
+}
+
+func (pe ParsingError) Unwrap() []error {
+	return pe.errSlice
+}
+
+func (e ParseError) Error() string {
+	found := fmt.Sprintf("%q", e.Token)
+	if e.Token == "" {
+		found = "end of input"
+	}
+
+	return fmt.Sprintf("%v at byte %d, got %s", e.Cause, e.Position, found)
+}
+
+func (e ParseError) Unwrap() error {
+	return e.Cause
 }
 
 func NewTypeNotValidError(kind reflect.Kind) TypeNotValidError {

@@ -20,10 +20,13 @@ type (
 	Type string
 
 	// Token holds the actual type and its value.
+	//go:structinit
 	Token struct {
 		// Type of the token.
 		Type Type
 		// The actual value for the token.
 		Literal string
+		// Position is the byte offset where the token starts.
+		Position int
 	}
 )

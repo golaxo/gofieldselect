@@ -12,24 +12,87 @@ import (
 // and by either checking the JSON tag or the field name, setting a default value or the
 // value that comes from the source.
 //
-//nolint:exhaustive,gocognit,nestif,funlen // refactor later
+//nolint:cyclop,exhaustive,gocognit,gocyclo,funlen // refactor later
 func GetWithReflection[T any](n Node, source T) (T, error) {
 	var zero T
 
 	rv := reflect.ValueOf(source)
 	rt := rv.Type()
 
-	// Helper to apply selection from src to dst (both struct values)
-	var apply func(Node, reflect.Value, reflect.Value) error
+	var (
+		applySelection func(Node, reflect.Value, reflect.Value) error
+		applyStruct    func(Node, reflect.Value, reflect.Value) error
+	)
 
-	apply = func(node Node, src, dst reflect.Value) error {
-		// If all identifiers, copy the whole struct
+	applySelection = func(node Node, src, dst reflect.Value) error {
 		if _, ok := node.(AllIdentifiers); ok {
 			dst.Set(src)
 
 			return nil
 		}
 
+		switch src.Kind() {
+		case reflect.Struct:
+			return applyStruct(node, src, dst)
+		case reflect.Pointer:
+			if src.IsNil() {
+				return nil
+			}
+
+			dst.Set(reflect.New(src.Type().Elem()))
+
+			return applySelection(node, src.Elem(), dst.Elem())
+		case reflect.Slice:
+			if src.IsNil() {
+				return nil
+			}
+
+			result := reflect.MakeSlice(src.Type(), src.Len(), src.Len())
+			for i := range src.Len() {
+				if err := applySelection(node, src.Index(i), result.Index(i)); err != nil {
+					return err
+				}
+			}
+
+			dst.Set(result)
+
+			return nil
+		case reflect.Array:
+			for i := range src.Len() {
+				if err := applySelection(node, src.Index(i), dst.Index(i)); err != nil {
+					return err
+				}
+			}
+
+			return nil
+		case reflect.Map:
+			if src.IsNil() {
+				return nil
+			}
+
+			result := reflect.MakeMapWithSize(src.Type(), src.Len())
+
+			iter := src.MapRange()
+			for iter.Next() {
+				value := reflect.New(src.Type().Elem()).Elem()
+				if err := applySelection(node, iter.Value(), value); err != nil {
+					return err
+				}
+
+				result.SetMapIndex(iter.Key(), value)
+			}
+
+			dst.Set(result)
+
+			return nil
+		default:
+			dst.Set(src)
+
+			return nil
+		}
+	}
+
+	applyStruct = func(node Node, src, dst reflect.Value) error {
 		st := src.Type()
 		for i := range st.NumField() {
 			sf := st.Field(i)
@@ -64,41 +127,14 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 
 			sv := src.Field(i)
 
-			// If there is a child selection, apply recursively for structs
 			if ident.Child != nil {
-				switch sv.Kind() {
-				case reflect.Struct:
-					// Recurse into struct
-					if err := apply(ident.Child, sv, dv); err != nil {
-						return err
-					}
-				case reflect.Pointer:
-					if sv.IsNil() {
-						// source is nil; leave destination as zero (nil)
-						continue
-					}
-
-					if sv.Elem().Kind() == reflect.Struct {
-						if dv.IsNil() {
-							dv.Set(reflect.New(sv.Elem().Type()))
-						}
-
-						if err := apply(ident.Child, sv.Elem(), dv.Elem()); err != nil {
-							return err
-						}
-					} else {
-						// Non-struct pointer: copy as is
-						dv.Set(sv)
-					}
-				default:
-					// Non-struct: copy value
-					dv.Set(sv)
+				if err := applySelection(ident.Child, sv, dv); err != nil {
+					return err
 				}
 
 				continue
 			}
 
-			// No child selection: copy field value directly
 			dv.Set(sv)
 		}
 
@@ -131,7 +167,7 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 			return nilPtr, nil
 		}
 
-		if err := apply(n, rv.Elem(), dst.Elem()); err != nil {
+		if err := applySelection(n, rv.Elem(), dst.Elem()); err != nil {
 			return zero, err
 		}
 
@@ -139,7 +175,7 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 		return dst.Interface().(T), nil
 	case reflect.Struct:
 		dst := reflect.New(rt).Elem()
-		if err := apply(n, rv, dst); err != nil {
+		if err := applySelection(n, rv, dst); err != nil {
 			return zero, err
 		}
 

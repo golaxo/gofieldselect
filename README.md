@@ -52,6 +52,10 @@ selected, _ := gofieldselect.GetWithReflection(n, src)
 
 Check [examples/getwithreflection](./examples/getwithreflection/main.go) to see it in action.
 
+Nested selections are also applied to struct elements in slices and arrays, and to struct values in maps.
+For example, `addresses(street)` keeps only `street` for every address in the collection.
+Parse errors include the byte offset and unexpected token, and can be matched against the exported sentinel errors with `errors.Is`.
+
 ## 🚀 Features
 
 GoFieldSelect provides a way to return only certain fields. It can be used as a query parameter in your REST endpoints.
