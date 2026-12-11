@@ -72,7 +72,7 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 					if err := apply(ident.Child, sv, dv); err != nil {
 						return err
 					}
-				case reflect.Ptr:
+				case reflect.Pointer:
 					if sv.IsNil() {
 						// source is nil; leave destination as zero (nil)
 						continue
@@ -106,7 +106,7 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 	}
 
 	switch rt.Kind() {
-	case reflect.Ptr:
+	case reflect.Pointer:
 		// Expect pointer to struct
 		if rt.Elem().Kind() != reflect.Struct {
 			return zero, NewTypeNotValidError(rt.Kind())
