@@ -11,24 +11,17 @@ import (
 	"github.com/golaxo/gofieldselect/internal/lexer"
 )
 
-type Address struct {
-	Street string `json:"street"`
-	Number int    `json:"number"`
-}
-
-type User struct {
+type user struct {
 	Name     string  `json:"name"`
 	Surname  string  `json:"surname"`
 	Age      int     `json:"age"`
 	Password string  `json:"-"`
-	Address  Address `json:"address"`
+	Address  address `json:"address"`
 }
 
-type UserPtr struct {
-	Name    string   `json:"name"`
-	Surname string   `json:"surname"`
-	Age     int      `json:"age"`
-	Address *Address `json:"address"`
+type address struct {
+	Street string `json:"street"`
+	Number int    `json:"number"`
 }
 
 func TestApplyFromNode(t *testing.T) {
@@ -36,44 +29,49 @@ func TestApplyFromNode(t *testing.T) {
 
 	tests := map[string]struct {
 		fields string
-		src    User
-		want   User
+		src    any
+		want   any
 	}{
 		"flat fields": {
 			fields: "name,surname",
-			src: User{
+			src: user{
 				Name:    "John",
 				Surname: "Doe",
 				Age:     18,
-				Address: Address{Street: "Main", Number: 42},
+				Address: address{Street: "Main", Number: 42},
 			},
-			want: User{
+			want: user{
 				Name:    "John",
 				Surname: "Doe",
 			},
 		},
 		"ignore not allowed json": {
 			fields: "password",
-			src: User{
+			src: user{
 				Name:     "John",
 				Surname:  "Doe",
 				Password: "mysecret",
 				Age:      18,
-				Address:  Address{Street: "Main", Number: 42},
+				Address:  address{Street: "Main", Number: 42},
 			},
-			want: User{},
+			want: user{},
 		},
 		"nested fields": {
 			fields: "address(street)",
-			src: User{
+			src: user{
 				Name:    "John",
 				Surname: "Doe",
 				Age:     18,
-				Address: Address{Street: "Example street", Number: 7},
+				Address: address{Street: "Example street", Number: 7},
 			},
-			want: User{
-				Address: Address{Street: "Example street"},
+			want: user{
+				Address: address{Street: "Example street"},
 			},
+		},
+		"using pointers": {
+			fields: "name",
+			src:    &user{Name: "Alice", Age: 30},
+			want:   &user{Name: "Alice"},
 		},
 	}
 
@@ -98,16 +96,23 @@ func TestApplyFromNode(t *testing.T) {
 func TestApplyFromNodePtrField(t *testing.T) {
 	t.Parallel()
 
+	type userPtr struct {
+		Name    string   `json:"name"`
+		Surname string   `json:"surname"`
+		Age     int      `json:"age"`
+		Address *address `json:"address"`
+	}
+
 	nodes := parse(t, "name,surname")
 
-	src := UserPtr{
+	src := userPtr{
 		Name:    "John",
 		Surname: "Doe",
 		Age:     18,
-		Address: &Address{Street: "Main", Number: 42},
+		Address: &address{Street: "Main", Number: 42},
 	}
 
-	want := UserPtr{
+	want := userPtr{
 		Name:    src.Name,
 		Surname: src.Surname,
 	}
@@ -126,21 +131,21 @@ func TestApplyFromNodeCollections(t *testing.T) {
 	t.Parallel()
 
 	type CollectionUser struct {
-		Addresses []Address           `json:"addresses"`
-		Lookup    map[string]*Address `json:"lookup"`
-		Fixed     [1]Address          `json:"fixed"`
+		Addresses []address           `json:"addresses"`
+		Lookup    map[string]*address `json:"lookup"`
+		Fixed     [1]address          `json:"fixed"`
 	}
 
 	nodes := parse(t, "addresses(street),lookup(street),fixed(street)")
 	src := CollectionUser{
-		Addresses: []Address{{Street: "Main", Number: 1}, {Street: "Oak", Number: 2}},
-		Lookup:    map[string]*Address{"home": {Street: "Pine", Number: 3}},
-		Fixed:     [1]Address{{Street: "Elm", Number: 4}},
+		Addresses: []address{{Street: "Main", Number: 1}, {Street: "Oak", Number: 2}},
+		Lookup:    map[string]*address{"home": {Street: "Pine", Number: 3}},
+		Fixed:     [1]address{{Street: "Elm", Number: 4}},
 	}
 	want := CollectionUser{
-		Addresses: []Address{{Street: "Main"}, {Street: "Oak"}},
-		Lookup:    map[string]*Address{"home": {Street: "Pine"}},
-		Fixed:     [1]Address{{Street: "Elm"}},
+		Addresses: []address{{Street: "Main"}, {Street: "Oak"}},
+		Lookup:    map[string]*address{"home": {Street: "Pine"}},
+		Fixed:     [1]address{{Street: "Elm"}},
 	}
 
 	got, err := GetWithReflection(nodes, src)
@@ -164,23 +169,6 @@ func TestApplyFromNodeFieldNameWhenNoJSONTag(t *testing.T) {
 	nodes := parse(t, "Foo")
 	src := S{Foo: "x", Bar: 3}
 	want := S{Foo: "x"}
-
-	got, err := GetWithReflection(nodes, src)
-	if err != nil {
-		t.Fatalf("error: %v", err)
-	}
-
-	if !cmp.Equal(got, want) {
-		t.Errorf("GetWithReflection() = %+v; want %+v", got, want)
-	}
-}
-
-func TestApplyFromNodePointerInput(t *testing.T) {
-	t.Parallel()
-
-	nodes := parse(t, "name")
-	src := &User{Name: "Alice", Age: 30}
-	want := &User{Name: "Alice"}
 
 	got, err := GetWithReflection(nodes, src)
 	if err != nil {
