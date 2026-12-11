@@ -32,30 +32,33 @@ func (l *Lexer) NextToken() token.Token {
 	var tok token.Token
 
 	l.skipWhitespace()
+	position := l.position
 
 	switch l.ch {
 	case ',':
-		tok = newToken(token.Separator, l.ch)
+		tok = newToken(token.Separator, l.ch, position)
 	case '(':
-		tok = newToken(token.Lparen, l.ch)
+		tok = newToken(token.Lparen, l.ch, position)
 	case ')':
-		tok = newToken(token.Rparen, l.ch)
+		tok = newToken(token.Rparen, l.ch, position)
 	case '\n', '\t', '\r':
-		tok = newToken(token.Illegal, l.ch)
+		tok = newToken(token.Illegal, l.ch, position)
 	case 0:
 		tok.Type = token.EOF
 		tok.Literal = ""
+		tok.Position = position
 	default:
 		// Ident: any JSON key characters until delimiter or whitespace
 		if isIdentChar(l.ch) {
 			literal := l.readIdentifier()
 			tok.Type = token.Ident
 			tok.Literal = literal
+			tok.Position = position
 
 			return tok
 		}
 
-		tok = newToken(token.Illegal, l.ch)
+		tok = newToken(token.Illegal, l.ch, position)
 	}
 
 	l.readChar()
@@ -63,8 +66,8 @@ func (l *Lexer) NextToken() token.Token {
 	return tok
 }
 
-func newToken(t token.Type, ch byte) token.Token {
-	return token.Token{Type: t, Literal: string(ch)}
+func newToken(t token.Type, ch byte, position int) token.Token {
+	return token.Token{Type: t, Literal: string(ch), Position: position}
 }
 
 func (l *Lexer) readChar() {

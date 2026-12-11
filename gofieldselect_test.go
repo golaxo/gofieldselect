@@ -2,7 +2,11 @@ package gofieldselect
 
 import (
 	"errors"
+	"reflect"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/golaxo/gofieldselect/internal/lexer"
 )
@@ -27,55 +31,67 @@ type UserPtr struct {
 	Address *Address `json:"address"`
 }
 
-func TestApplyFromNodeFlatFields(t *testing.T) {
+func TestApplyFromNode(t *testing.T) {
 	t.Parallel()
 
-	nodes := parse(t, "name,surname")
-
-	src := User{
-		Name:    "John",
-		Surname: "Doe",
-		Age:     18,
-		Address: Address{Street: "Main", Number: 42},
+	tests := map[string]struct {
+		fields string
+		src    User
+		want   User
+	}{
+		"flat fields": {
+			fields: "name,surname",
+			src: User{
+				Name:    "John",
+				Surname: "Doe",
+				Age:     18,
+				Address: Address{Street: "Main", Number: 42},
+			},
+			want: User{
+				Name:    "John",
+				Surname: "Doe",
+			},
+		},
+		"ignore not allowed json": {
+			fields: "password",
+			src: User{
+				Name:     "John",
+				Surname:  "Doe",
+				Password: "mysecret",
+				Age:      18,
+				Address:  Address{Street: "Main", Number: 42},
+			},
+			want: User{},
+		},
+		"nested fields": {
+			fields: "address(street)",
+			src: User{
+				Name:    "John",
+				Surname: "Doe",
+				Age:     18,
+				Address: Address{Street: "Example street", Number: 7},
+			},
+			want: User{
+				Address: Address{Street: "Example street"},
+			},
+		},
 	}
 
-	expected := User{
-		Name:    src.Name,
-		Surname: src.Surname,
-	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	got, err := GetWithReflection(nodes, src)
-	if err != nil {
-		t.Fatalf("WithReflection returned error: %v", err)
-	}
+			nodes := parse(t, tc.fields)
 
-	if got != expected {
-		t.Fatalf("expected %+v; got %+v", expected, got)
-	}
-}
+			got, err := GetWithReflection(nodes, tc.src)
+			if err != nil {
+				t.Fatalf("WithReflection returned error: %v", err)
+			}
 
-func TestApplyFromNodeIgnoringNotAllowedJSON(t *testing.T) {
-	t.Parallel()
-
-	nodes := parse(t, "password")
-
-	src := User{
-		Name:     "John",
-		Surname:  "Doe",
-		Password: "mysecret",
-		Age:      18,
-		Address:  Address{Street: "Main", Number: 42},
-	}
-
-	expected := User{}
-
-	got, err := GetWithReflection(nodes, src)
-	if err != nil {
-		t.Fatalf("WithReflection returned error: %v", err)
-	}
-
-	if got != expected {
-		t.Fatalf("expected %+v; got %+v", expected, got)
+			if !cmp.Equal(got, tc.want) {
+				t.Errorf("GetWithReflection = %+v; want %+v", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -91,7 +107,7 @@ func TestApplyFromNodePtrField(t *testing.T) {
 		Address: &Address{Street: "Main", Number: 42},
 	}
 
-	expected := UserPtr{
+	want := UserPtr{
 		Name:    src.Name,
 		Surname: src.Surname,
 	}
@@ -101,34 +117,39 @@ func TestApplyFromNodePtrField(t *testing.T) {
 		t.Fatalf("WithReflection returned error: %v", err)
 	}
 
-	if got != expected {
-		t.Fatalf("expected %+v; got %+v", expected, got)
+	if !cmp.Equal(got, want) {
+		t.Errorf("GetWithReflection() = %+v; want %+v", got, want)
 	}
 }
 
-func TestApplyFromNodeNested(t *testing.T) {
+func TestApplyFromNodeCollections(t *testing.T) {
 	t.Parallel()
 
-	nodes := parse(t, "address(street)")
-
-	src := User{
-		Name:    "John",
-		Surname: "Doe",
-		Age:     18,
-		Address: Address{Street: "Example street", Number: 7},
+	type CollectionUser struct {
+		Addresses []Address           `json:"addresses"`
+		Lookup    map[string]*Address `json:"lookup"`
+		Fixed     [1]Address          `json:"fixed"`
 	}
 
-	expected := User{
-		Address: Address{Street: "Example street"},
+	nodes := parse(t, "addresses(street),lookup(street),fixed(street)")
+	src := CollectionUser{
+		Addresses: []Address{{Street: "Main", Number: 1}, {Street: "Oak", Number: 2}},
+		Lookup:    map[string]*Address{"home": {Street: "Pine", Number: 3}},
+		Fixed:     [1]Address{{Street: "Elm", Number: 4}},
+	}
+	want := CollectionUser{
+		Addresses: []Address{{Street: "Main"}, {Street: "Oak"}},
+		Lookup:    map[string]*Address{"home": {Street: "Pine"}},
+		Fixed:     [1]Address{{Street: "Elm"}},
 	}
 
 	got, err := GetWithReflection(nodes, src)
 	if err != nil {
-		t.Fatalf("WithReflection returned error: %v", err)
+		t.Fatalf("GetWithReflection returned error: %v", err)
 	}
 
-	if got != expected {
-		t.Fatalf("expected %+v; got %+v", expected, got)
+	if diff := cmp.Diff(got, want); diff != "" {
+		t.Errorf("GetWithReflection() mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -142,15 +163,15 @@ func TestApplyFromNodeFieldNameWhenNoJSONTag(t *testing.T) {
 
 	nodes := parse(t, "Foo")
 	src := S{Foo: "x", Bar: 3}
-	expected := S{Foo: "x"}
+	want := S{Foo: "x"}
 
 	got, err := GetWithReflection(nodes, src)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
 
-	if got != expected {
-		t.Fatalf("expected %+v; got %+v", expected, got)
+	if !cmp.Equal(got, want) {
+		t.Errorf("GetWithReflection() = %+v; want %+v", got, want)
 	}
 }
 
@@ -159,15 +180,15 @@ func TestApplyFromNodePointerInput(t *testing.T) {
 
 	nodes := parse(t, "name")
 	src := &User{Name: "Alice", Age: 30}
-	expected := &User{Name: "Alice"}
+	want := &User{Name: "Alice"}
 
 	got, err := GetWithReflection(nodes, src)
 	if err != nil {
 		t.Fatalf("error: %v", err)
 	}
 
-	if *got != *expected {
-		t.Fatalf("expected %+v; got %+v", expected, got)
+	if !cmp.Equal(got, want) {
+		t.Errorf("GetWithReflection() = %+v; want %+v", got, want)
 	}
 }
 
@@ -177,13 +198,15 @@ func TestApplyFromNodeNonStructError(t *testing.T) {
 	nodes := parse(t, "name")
 	_, err := GetWithReflection(nodes, 5)
 
-	expectedErr := TypeNotValidError{}
-	if !errors.As(err, &expectedErr) {
+	wantErr := TypeNotValidError{
+		kind: reflect.Int,
+	}
+	if !errors.As(err, &wantErr) {
 		t.Fatalf("expected error for non-struct input")
 	}
 
-	if expectedErr.kind.String() != "int" {
-		t.Fatalf("expected kind to be int; got %q", expectedErr.kind)
+	if !cmp.Equal(err, wantErr, cmpopts.EquateErrors()) {
+		t.Errorf("expected kind to be int; got %q", wantErr.kind)
 	}
 }
 
@@ -195,7 +218,7 @@ func parse(t *testing.T, sel string) Node {
 
 	node := p.parse()
 	if len(p.Errors()) != 0 {
-		t.Fatalf("unexpected parse errors: %v", p.Errors())
+		t.Errorf("unexpected parse errors: %v", p.Errors())
 	}
 
 	return node

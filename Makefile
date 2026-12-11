@@ -23,7 +23,8 @@ format-code: tidy ## Format go code and run the fixer, alias: fmt
 	golangci-lint fmt
 .PHONY: fmt format-code
 
-lint:
-	golangci-lint run --fix ./...
+lint: fmt
+	golangci-lint custom -vv
+	./custom-gcl run --fix ./...
 	codespell .
 	markdownlint-cli2 --fix ./*/**.md

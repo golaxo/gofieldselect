@@ -25,5 +25,7 @@ type (
 		Type Type
 		// The actual value for the token.
 		Literal string
+		// Position is the byte offset where the token starts.
+		Position int
 	}
 )

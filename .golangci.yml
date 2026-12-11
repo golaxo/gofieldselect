@@ -51,6 +51,13 @@ linters:
     - zerologlint # Not using zerolog.
 
   settings:
+    custom:
+      testcomments:
+        type: module
+        description: lint that follows standards described in TestComments.
+        settings:
+          table-driven-format:
+            type: map
     cyclop:
       max-complexity: 30
       package-average: 10

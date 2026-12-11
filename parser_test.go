@@ -1,6 +1,8 @@
 package gofieldselect
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/golaxo/gofieldselect/internal/lexer"
@@ -138,6 +140,32 @@ func TestParseNotClosingParenthesis(t *testing.T) {
 
 	if len(p.Errors()) != 1 {
 		t.Fatal("expecting an error")
+	}
+}
+
+func TestParseErrorIncludesPositionAndUnexpectedToken(t *testing.T) {
+	t.Parallel()
+
+	_, err := Parse("name,,age")
+	if !errors.Is(err, ErrExpectedIdentifier) {
+		t.Fatalf("expected ErrExpectedIdentifier, got %v", err)
+	}
+
+	if !strings.Contains(err.Error(), "at byte 5, got \",\"") {
+		t.Fatalf("expected error location and token, got %q", err)
+	}
+}
+
+func TestParseErrorIncludesEndOfInput(t *testing.T) {
+	t.Parallel()
+
+	_, err := Parse("address(street")
+	if !errors.Is(err, ErrExpectedClosingParenthesis) {
+		t.Fatalf("expected ErrExpectedClosingParenthesis, got %v", err)
+	}
+
+	if !strings.Contains(err.Error(), "at byte 14, got end of input") {
+		t.Fatalf("expected end-of-input location, got %q", err)
 	}
 }
 
