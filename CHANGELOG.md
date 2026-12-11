@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0](https://github.com/golaxo/gofieldselect/compare/v0.0.2...v0.1.0) (2026-12-11)
+
+
+### Features
+
+* adding collections selection ([#26](https://github.com/golaxo/gofieldselect/issues/26)) ([733d717](https://github.com/golaxo/gofieldselect/commit/733d717591d6544e8fcb9f9aa7ccee369bc7094f))
+
+
+### Bug Fixes
+
+* fix bug ([#13](https://github.com/golaxo/gofieldselect/issues/13)) ([d694811](https://github.com/golaxo/gofieldselect/commit/d6948110eafaf609cd733d2a3e7cd890ce7748ae))
+
 ## [0.0.2](https://github.com/golaxo/gofieldselect/compare/v0.0.1...v0.0.2) (2025-12-12)
 
 
