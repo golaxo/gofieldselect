@@ -20,6 +20,7 @@ type (
 	Type string
 
 	// Token holds the actual type and its value.
+	//go:structinit
 	Token struct {
 		// Type of the token.
 		Type Type

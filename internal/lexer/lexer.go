@@ -6,6 +6,8 @@ import (
 )
 
 // Lexer to parse the input.
+//
+//go:structinit
 type Lexer struct {
 	input string
 	// Current position in input (points to current char)
