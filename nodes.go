@@ -8,8 +8,8 @@ var (
 type (
 	// Node is the top level of the field selection.
 	Node interface {
-		// SelectField method to indicate if the field is selected.
-		SelectField(fieldName string) (Identifier, bool)
+		// Contains method to indicate if the field is selected.
+		Contains(fieldName string) (Identifier, bool)
 		node()
 	}
 
@@ -27,7 +27,7 @@ type (
 	}
 )
 
-func (is Identifiers) SelectField(fieldName string) (Identifier, bool) {
+func (is Identifiers) Contains(fieldName string) (Identifier, bool) {
 	for _, i := range is {
 		if i.Value == fieldName {
 			return i, true
@@ -39,7 +39,7 @@ func (is Identifiers) SelectField(fieldName string) (Identifier, bool) {
 
 func (is Identifiers) node() {}
 
-func (a AllIdentifiers) SelectField(fieldName string) (Identifier, bool) {
+func (a AllIdentifiers) Contains(fieldName string) (Identifier, bool) {
 	return Identifier{
 		Value: fieldName,
 		Child: AllIdentifiers{},

@@ -120,7 +120,7 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 				}
 			}
 
-			ident, ok := node.SelectField(name)
+			ident, ok := node.Contains(name)
 			if !ok {
 				continue
 			}
@@ -187,7 +187,7 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 }
 
 func Get[T any](n Node, fieldName string, originalValue T) T {
-	_, ok := n.SelectField(fieldName)
+	_, ok := n.Contains(fieldName)
 	if !ok {
 		// return default value, for ptr nil, for non pointers zero value
 		var zero T
@@ -207,4 +207,18 @@ func Parse(fieldSelection string) (Node, error) {
 	}
 
 	return n, nil
+}
+
+// Select returns a copy of source with only the fields specified by fieldSelection.
+// It uses reflection to apply the selection, and returns an error if parsing fails
+// or source is not a struct or a pointer to a struct.
+func Select[T any](fieldSelection string, source T) (T, error) {
+	n, err := Parse(fieldSelection)
+	if err != nil {
+		var zero T
+
+		return zero, err
+	}
+
+	return GetWithReflection(n, source)
 }

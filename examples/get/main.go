@@ -20,24 +20,24 @@ func main() {
 		},
 	}
 
-	fieldSelection, err := gofieldselect.Parse("name,address(street)")
+	selectedFields, err := gofieldselect.Parse("name,address(street)")
 	if err != nil {
 		panic(err)
 	}
 
 	var address *examples.Address
-	addressFieldSelectionNode, ok := fieldSelection.SelectField("address")
+	addressSelectedFields, ok := selectedFields.Contains("address")
 	if ok {
 		address = &examples.Address{
-			Street: gofieldselect.Get(addressFieldSelectionNode.Child, "street", user.Address.Street),
-			Number: gofieldselect.Get(addressFieldSelectionNode.Child, "number", user.Address.Number),
+			Street: gofieldselect.Get(addressSelectedFields.Child, "street", user.Address.Street),
+			Number: gofieldselect.Get(addressSelectedFields.Child, "number", user.Address.Number),
 		}
 	}
 
 	dto := examples.User{
-		Name:    gofieldselect.Get(fieldSelection, "name", user.Name),
-		Surname: gofieldselect.Get(fieldSelection, "surname", user.Surname),
-		Age:     gofieldselect.Get(fieldSelection, "age", user.Age),
+		Name:    gofieldselect.Get(selectedFields, "name", user.Name),
+		Surname: gofieldselect.Get(selectedFields, "surname", user.Surname),
+		Age:     gofieldselect.Get(selectedFields, "age", user.Age),
 		Address: address,
 	}
 

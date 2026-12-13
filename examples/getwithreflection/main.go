@@ -9,14 +9,10 @@ import (
 )
 
 func main() {
-	fieldSelection := "name,surname"
+	selectedFields := "name,surname"
 	src := examples.DefaultUserExample()
 
-	n, err := gofieldselect.Parse(fieldSelection)
-	if err != nil {
-		panic(err)
-	}
-	selected, err := gofieldselect.GetWithReflection(n, src)
+	selected, err := gofieldselect.Select(selectedFields, src)
 	if err != nil {
 		panic(err)
 	}

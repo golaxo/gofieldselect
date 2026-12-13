@@ -47,6 +47,7 @@ func BenchmarkParse(b *testing.B) {
 	} {
 		b.Run(selection.name, func(b *testing.B) {
 			b.ReportAllocs()
+
 			for range b.N {
 				node, err := gofieldselect.Parse(selection.fields)
 				if err != nil {
@@ -72,6 +73,7 @@ func BenchmarkGetWithReflection(b *testing.B) {
 	}
 
 	b.ReportAllocs()
+
 	for range b.N {
 		other, err = gofieldselect.GetWithReflection(fields, u)
 		if err != nil {
@@ -92,6 +94,7 @@ func BenchmarkGetWithReflectionNested(b *testing.B) {
 	}
 
 	b.ReportAllocs()
+
 	for range b.N {
 		other3, err = gofieldselect.GetWithReflection(fields, u)
 		if err != nil {
@@ -113,6 +116,7 @@ func BenchmarkGet(b *testing.B) {
 	}
 
 	b.ReportAllocs()
+
 	for range b.N {
 		other2 = user2{
 			Name:    gofieldselect.Get(fields, "name", &u.Name),
