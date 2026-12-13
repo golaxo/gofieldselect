@@ -245,6 +245,7 @@ func TestApplyFromNodeNilInterfaceError(t *testing.T) {
 	t.Parallel()
 
 	nodes := parse(t, "name")
+
 	var source any
 
 	_, err := GetWithReflection(nodes, source)
