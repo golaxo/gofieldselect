@@ -50,6 +50,19 @@ selected, _ := gofieldselect.GetWithReflection(n, src)
 // selected only contains `name` and `surname` set, `age` is set to its default value.
 ```
 
+### Select fields in one call
+
+```go
+src := User{Name: "John", Surname: "Doe", Age: 20}
+selected, err := gofieldselect.Select("name,surname", src)
+if err != nil {
+    return err
+}
+// selected only contains `name` and `surname` set, `age` is set to its default value.
+```
+
+`Select` parses the selection and applies it with reflection. For more control, use `Parse` and `GetWithReflection` separately.
+
 Check [examples/getwithreflection](./examples/getwithreflection/main.go) to see it in action.
 
 Nested selections are also applied to struct elements in slices and arrays, and to struct values in maps.

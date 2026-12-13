@@ -93,6 +93,49 @@ func TestApplyFromNode(t *testing.T) {
 	}
 }
 
+func TestSelect(t *testing.T) {
+	t.Parallel()
+
+	type user struct {
+		Name    string  `json:"name"`
+		Age     int     `json:"age"`
+		Address address `json:"address"`
+	}
+
+	src := user{
+		Name:    "John",
+		Age:     18,
+		Address: address{Street: "Main", Number: 42},
+	}
+	want := user{
+		Name:    "John",
+		Address: address{Street: "Main"},
+	}
+
+	got, err := Select("name,address(street)", src)
+	if err != nil {
+		t.Fatalf("Select returned error: %v", err)
+	}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Select() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestSelectInvalidSelection(t *testing.T) {
+	t.Parallel()
+
+	_, err := Select("name(", struct{ Name string }{Name: "John"})
+	if err == nil {
+		t.Fatal("Select() error = nil; want parse error")
+	}
+
+	var parseErr ParsingError
+	if !errors.As(err, &parseErr) {
+		t.Errorf("Select() error = %T; want ParsingError", err)
+	}
+}
+
 func TestApplyFromNodePtrField(t *testing.T) {
 	t.Parallel()
 
