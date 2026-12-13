@@ -17,6 +17,10 @@ func GetWithReflection[T any](n Node, source T) (T, error) {
 	var zero T
 
 	rv := reflect.ValueOf(source)
+	if !rv.IsValid() {
+		return zero, NewTypeNotValidError(reflect.Invalid)
+	}
+
 	rt := rv.Type()
 
 	var (

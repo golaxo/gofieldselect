@@ -241,6 +241,25 @@ func TestApplyFromNodeNonStructError(t *testing.T) {
 	}
 }
 
+func TestApplyFromNodeNilInterfaceError(t *testing.T) {
+	t.Parallel()
+
+	nodes := parse(t, "name")
+
+	var source any
+
+	_, err := GetWithReflection(nodes, source)
+
+	var typeErr TypeNotValidError
+	if !errors.As(err, &typeErr) {
+		t.Fatalf("GetWithReflection() error = %v; want TypeNotValidError", err)
+	}
+
+	if typeErr.kind != reflect.Invalid {
+		t.Errorf("GetWithReflection() error kind = %q; want %q", typeErr.kind, reflect.Invalid)
+	}
+}
+
 // Helper to parse a selection string into nodes.
 func parse(t *testing.T, sel string) Node {
 	t.Helper()
