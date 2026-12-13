@@ -18,22 +18,79 @@ To start using it:
 go get github.com/golaxo/gofieldselect@latest
 ```
 
-And then use it either by
+### Generate selectors (no runtime reflection)
+
+Add a `go:generate` directive immediately before the struct declaration:
+
+```go
+//go:generate go run github.com/golaxo/gofieldselect/cmd/gofieldselect
+
+type User struct {
+    Name    string   `json:"name,omitempty"`
+    Age     int      `json:"age,omitempty"`
+    Address *Address `json:"address,omitempty"`
+}
+
+type Address struct {
+    Street string `json:"street,omitempty"`
+    Number int    `json:"number,omitempty"`
+}
+```
+
+Run `go generate ./...` to create the selector code, and regenerate it after changing the structs.
+The generator infers the type from the declaration following the directive; blank lines and comments
+may separate them. For grouped type declarations, or when running the command directly, specify
+the type explicitly with `-type User`.
+Commit the generated file so consumers can build the package without running the generator.
+Then call the generated method:
+
+```go
+fields, err := gofieldselect.Parse("name,address(street)")
+if err != nil {
+    return err
+}
+
+selected := user.SelectFields(fields) // User
+```
+
+`SelectFields` has a value receiver and returns a new value with unselected fields zeroed. It can
+also be called on a non-nil pointer, but still returns a value; calling it on a nil pointer panics.
+A parsed selection can be reused across multiple values. Selected fields can
+still share underlying data with the source, particularly when selected without child fields;
+the generated selectors do not promise a deep copy.
+
+Zeroed fields are not necessarily omitted from JSON. Use appropriate JSON tags such as
+`omitempty`, noting that these also omit selected fields whose values are zero.
+See [examples/generate](./examples/generate/main.go) for a complete example.
+
+The generator supports nested structs, pointers, slices, arrays and maps, including recursive types.
+The requested root must be a non-generic named struct; cgo packages are not supported.
+Generation uses the active Go build configuration, but the output does not inherit build tags.
+Generate only for types available in all applicable configurations, or use `-output` with an
+appropriate OS/architecture-specific filename. Arbitrary custom build tags are not propagated.
+The output file must be in the current package directory.
 
 ### Using Get for each field
 
 ```go
-n, err := gofieldselect.Parse("name,address(street)")
-an, _ := fieldSelection.SelectField("address")
+fields, err := gofieldselect.Parse("name,address(street)")
+if err != nil {
+    return err
+}
+
+var address *examples.Address
+if selected, ok := fields.Contains("address"); ok && user.Address != nil {
+    address = &examples.Address{
+        Street: gofieldselect.Get(selected.Child, "street", user.Address.Street),
+        Number: gofieldselect.Get(selected.Child, "number", user.Address.Number),
+    }
+}
 
 dto := examples.User{
-    Name:    gofieldselect.Get(n, "name", user.Name),
-    Surname: gofieldselect.Get(n, "surname", user.Surname),
-    Age:     gofieldselect.Get(n, "age", user.Age),
-    Address: &examples.Address{
-        Street: gofieldselect.Get(an.Child, "street", user.Address.Street),
-        Number: gofieldselect.Get(an.Child, "number", user.Address.Number),
-    },
+    Name:    gofieldselect.Get(fields, "name", user.Name),
+    Surname: gofieldselect.Get(fields, "surname", user.Surname),
+    Age:     gofieldselect.Get(fields, "age", user.Age),
+    Address: address,
 }
 
 // dto only contains `name` and `address.street` set, the rest of the fields contain the default value.
