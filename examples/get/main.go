@@ -9,26 +9,12 @@ import (
 	"github.com/golaxo/gofieldselect"
 )
 
-type (
-	userDao struct {
-		Name    string     `json:"name"`
-		Surname string     `json:"surname"`
-		Age     int        `json:"age"`
-		Address addressDao `json:"address"`
-	}
-
-	addressDao struct {
-		Street string `json:"street"`
-		Number int    `json:"number"`
-	}
-)
-
 func main() {
-	user := userDao{
+	user := examples.User{
 		Name:    "John",
 		Surname: "Doe",
 		Age:     18,
-		Address: addressDao{
+		Address: &examples.Address{
 			Street: "Example",
 			Number: 1,
 		},
