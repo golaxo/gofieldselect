@@ -6,7 +6,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/golaxo/gofieldselect)](https://goreportcard.com/report/github.com/golaxo/gofieldselect)
 
 > [!WARNING]
-> GoFieldSelect is under heavy development.
+> GoFieldSelect API may change before the first major release.
 
 A powerful `select` query parameter implementation based on [Field selection][field-selection] for filtering desired fields in a REST API.
 
